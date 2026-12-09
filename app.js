@@ -2308,6 +2308,11 @@ function matchesSearch(invoice, q) {
         (invoice.from || '').toLowerCase().includes(q) ||
         (invoice.date || '').toLowerCase().includes(q) ||
         (invoice.notes || '').toLowerCase().includes(q) ||
+        (invoice.supervisor || '').toLowerCase().includes(q) ||
+        // custom fields too (WAF#, PO#, …): search their values
+        (Array.isArray(invoice.metaFields) && invoice.metaFields.some(field =>
+            field && field.key !== 'invoiceDate' && String(field.value == null ? '' : field.value).toLowerCase().includes(q)
+        )) ||
         (amountQuery && (totalWithCents.includes(amountQuery) || totalWhole.includes(amountQuery))) ||
         (Array.isArray(invoice.items) && invoice.items.some(item =>
             (item.description || '').toLowerCase().includes(q)
@@ -2379,6 +2384,8 @@ async function fetchWorkspaceSearchData(workspaceId) {
             billTo: inv.bill_to || '',
             from: inv.from_company || '',
             notes: inv.notes || '',
+            supervisor: inv.supervisor || '',
+            metaFields: Array.isArray(inv.meta_fields) ? inv.meta_fields : [],
             items: itemsByInvoice.get(String(inv.invoice_number || '')) || [],
             paid: Boolean(inv.paid),
             folderId: inv.folder_id ? String(inv.folder_id) : null
